@@ -8,6 +8,7 @@ import { env } from "./config/env.js";
 import healthRoutes from "./routes/health.routes.js";
 import { notFoundHandler } from "./middlewares/not-found.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
+import createAuthRoutes from "./routes/auth.routes.js";
 
 export const createApp = (auth) => {
   const app = express();
@@ -45,6 +46,9 @@ export const createApp = (auth) => {
 
   // Health route
   app.use("/api/v1/health", healthRoutes);
+
+  // Authentication and user routes
+app.use("/api/v1/auth", createAuthRoutes(auth));
 
   // Error handling
   app.use(notFoundHandler);
