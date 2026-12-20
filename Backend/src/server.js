@@ -1,4 +1,3 @@
-import app from "./app.js";
 import { env } from "./config/env.js";
 
 import {
@@ -8,6 +7,9 @@ import {
 
 import { initializeCollections } from "./database/collections.js";
 import { createDatabaseIndexes } from "./database/indexes.js";
+
+import { createAuth } from "./config/auth.js";
+import { createApp } from "./app.js";
 
 let server;
 let isShuttingDown = false;
@@ -20,10 +22,16 @@ const startServer = async () => {
     // Step 2: Initialize application collections
     await initializeCollections();
 
-    // Step 3: Create database indexes
+    // Step 3: Create application indexes
     await createDatabaseIndexes();
 
-    // Step 4: Start Express server
+    // Step 4: Initialize BetterAuth
+    const auth = createAuth();
+
+    // Step 5: Create Express application
+    const app = createApp(auth);
+
+    // Step 6: Start Express server
     server = app.listen(env.PORT, () => {
       console.log("----------------------------------");
       console.log("PatientCare Backend Started");
@@ -32,10 +40,12 @@ const startServer = async () => {
       console.log("Database: Connected");
       console.log("Collections: Initialized");
       console.log("Indexes: Initialized");
+      console.log("BetterAuth: Initialized");
+      console.log("Express: Ready");
       console.log("----------------------------------");
     });
   } catch (error) {
-    console.error("Server startup failed:", error.message);
+    console.error("Server startup failed:", error);
 
     await closeDatabase().catch(() => {});
 
@@ -47,6 +57,7 @@ const shutdown = async (signal) => {
   if (isShuttingDown) return;
 
   isShuttingDown = true;
+
   console.log(`${signal} received. Shutting down...`);
 
   if (server) {
