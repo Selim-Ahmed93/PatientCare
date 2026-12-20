@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware, APIError } from "better-auth/api";
 
 import { env } from "./env.js";
 import { createAuthDatabaseAdapter } from "./auth-database.js";
@@ -15,6 +16,7 @@ export const createAuth = () => {
 
     trustedOrigins: [env.FRONTEND_URL],
 
+    // Email and Password Authentication
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 6,
@@ -22,6 +24,51 @@ export const createAuth = () => {
       autoSignIn: true,
     },
 
+    // Google OAuth Authentication
+    socialProviders: {
+      google: {
+        clientId: env.GOOGLE_CLIENT_ID,
+        clientSecret: env.GOOGLE_CLIENT_SECRET,
+        prompt: "select_account",
+      },
+    },
+
+    // Password Validation
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email") {
+          return;
+        }
+
+        const password = ctx.body?.password;
+
+        if (typeof password !== "string") {
+          throw new APIError("BAD_REQUEST", {
+            message: "Password is required.",
+          });
+        }
+
+        if (password.length < 6 || password.length > 128) {
+          throw new APIError("BAD_REQUEST", {
+            message: "Password must be between 6 and 128 characters.",
+          });
+        }
+
+        if (!/[A-Z]/.test(password)) {
+          throw new APIError("BAD_REQUEST", {
+            message: "Password must contain at least one uppercase letter.",
+          });
+        }
+
+        if (!/[a-z]/.test(password)) {
+          throw new APIError("BAD_REQUEST", {
+            message: "Password must contain at least one lowercase letter.",
+          });
+        }
+      }),
+    },
+
+    // User Role and Account Status
     user: {
       additionalFields: {
         role: {
@@ -40,6 +87,7 @@ export const createAuth = () => {
       },
     },
 
+    // Session Configuration
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
